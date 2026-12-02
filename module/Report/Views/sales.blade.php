@@ -29,11 +29,11 @@
                             </div>
 
                             <div class="w-110 mw-120px me-2">
-                                <select name="type" class="form-select form-select-solid" data-control="select2" data-placeholder="Select Type">
-                                    <option></option> {{-- placeholder --}}
-                                    <option value="all" {{ request('type') == 'all' ? 'selected' : '' }}>All</option>
+                                <select name="type" onchange="resetFilters()" class="form-select form-select-solid" data-control="select2">
+                                    <option value="">All Type</option>
                                     <option value="seed" {{ request('type') == 'seed' ? 'selected' : '' }}>Seed</option>
                                     <option value="agrochemicals" {{ request('type') == 'agrochemicals' ? 'selected' : '' }}>Agrochemicals</option>
+                                    <option value="corporate" {{ request('type') == 'corporate' ? 'selected' : '' }}>Corporate</option>
                                 </select>
                             </div>
 
@@ -41,7 +41,27 @@
                             <div class="w-110 mw-120px me-2">
                                 <select onchange="loadAreas(this.value)" name="region_id" id="region_id" class="form-select form-select-solid" data-control="select2">
                                     <option value="">All Regions</option>
-                                    @foreach ($regions as $region)
+
+                                    @php
+                                        $seedRegionIds = [5];
+                                        $agroRegionIds = [1, 2, 3, 4];
+                                        $corporateRegionIds = [6];
+
+                                        $type = request('type');
+
+                                        $allowedRegionIds = match ($type) {
+                                            'seed' => $seedRegionIds,
+                                            'agrochemicals' => $agroRegionIds,
+                                            'corporate' => $corporateRegionIds,
+                                            default => null,
+                                        };
+
+                                        $filteredRegions = $allowedRegionIds
+                                            ? $regions->whereIn('id', $allowedRegionIds)
+                                            : $regions;
+                                    @endphp
+
+                                    @foreach ($filteredRegions as $region)
                                         <option value="{{ $region->id }}" {{ request('region_id') == $region->id ? 'selected' : '' }}>
                                             {{ $region->name }}
                                         </option>
@@ -284,6 +304,16 @@ function loadTerritories(areaId) {
         })
         .catch(err => console.error('Error fetching territories:', err));
 }
+
+function resetFilters() {
+        // Reset dependent filters
+        $('#region_id').val('').trigger('change');
+        $('#area_id').html('<option value="">All Areas</option>').val('').trigger('change');
+        $('#territory_id').html('<option value="">All Territories</option>').val('').trigger('change');
+
+        // Submit form
+        document.querySelector('form[action="{{ route('report.sales') }}"]').submit();
+    }
 </script>
 
 
