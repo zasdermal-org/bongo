@@ -21,7 +21,7 @@ class StockController extends Controller
     {
         $data['breadcrumbs'] = [
             ['title' => 'Dashboard', 'url' => route('dashboard')],
-            ['title' => 'Stocks ready', 'url' => null],
+            ['title' => 'Stocks', 'url' => null],
         ];
 
         $date = $request->input('date');

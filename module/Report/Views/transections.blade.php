@@ -137,6 +137,10 @@
                                             @if ($transection->status === 'OReturn')
                                                 {{ $transection->invoice_number }}
                                             @endif
+
+                                            @if ($transection->tran_type === 'Sample')
+                                                {{ $transection->invoice_number }}
+                                            @endif
                                         </td>
                                         <!--end::Invoice Number=-->
 
