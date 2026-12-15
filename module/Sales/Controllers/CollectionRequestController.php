@@ -32,52 +32,6 @@ class CollectionRequestController extends Controller
         try {
 
             $totalCollect = $request->total_collection ?? 0;
-            // $extraDiscount = $request->adjustment_amt ?? 0;
-
-            // if ($totalCollect <= 0 && $extraDiscount <= 0) {
-            //     return response()->json([
-            //         'status' => 'ERROR',
-            //         'message' => 'Payment or adjustment amount must be greater than zero.'
-            //     ], 422);
-            // }
-
-            // $invoices = OrderInvoice::whereIn('id', $request->selected_invoices)->get();
-
-            // if ($invoices->count() != count($request->selected_invoices)) {
-            //     return response()->json([
-            //         'status' => 'ERROR',
-            //         'message' => 'Some selected invoices were not found.'
-            //     ], 422);
-            // }
-
-            // Check all invoices belong to the same sale point
-            // if ($invoices->pluck('sale_point_id')->unique()->count() > 1) {
-            //     return response()->json([
-            //         'status' => 'ERROR',
-            //         'message' => 'Please select invoices from the same sale point.'
-            //     ], 422);
-            // }
-
-            // Check invoice eligibility
-            // foreach ($invoices as $invoice) {
-
-            //     if (
-            //         in_array($invoice->status, ['Requested', 'Reviewed', 'Cancel']) ||
-            //         !in_array($invoice->payment_status, ['Due', 'Partial Paid']) ||
-            //         $invoice->due <= 0
-            //     ) {
-            //         return response()->json([
-            //             'status' => 'ERROR',
-            //             'message' => 'One or more selected invoices are not eligible for payment.'
-            //         ], 422);
-            //     }
-            // }
-
-            // Preserve selected invoice order for FIFO processing
-            // $selectedInvoices = collect($request->selected_invoices)
-            //     ->map(fn ($id) => (int) $id)
-            //     ->values()
-            //     ->toArray();
 
             $collectionRequest = CollectionRequest::create([
                 'submitted_by_user_id'  => auth()->user()->id,
@@ -107,7 +61,6 @@ class CollectionRequestController extends Controller
             ], 500);
         }
     }
-
 
     public function paymentStatus(Request $request)
     {
@@ -256,6 +209,45 @@ class CollectionRequestController extends Controller
             return response()->json([
                 'status' => 'ERROR',
                 'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function updatePaymentStatus(Request $request)
+    {
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'collection_id' => 'required|integer|exists:collection_requests,id',
+            'status'  => 'required|in:Pending,Approved,Accounts,Rejected'
+        ]);
+
+        try {
+
+            $collectionRequest = CollectionRequest::where('id', $request->collection_id)->first();
+
+            // Only Pending requests can be updated
+            if ($collectionRequest->status !== 'Pending') {
+                return response()->json([
+                    'status' => 'ERROR',
+                    'message' => 'This payment request has already been processed.'
+                ], 422);
+            }
+
+            $collectionRequest->update([
+                'approved_by_user_id' => $request->user_id,
+                'status'              => $request->status
+            ]);
+
+            return response()->json([
+                'status' => 'SUCCESS',
+                'message' => 'Payment request ' . strtolower($request->status) . ' successfully.'
+            ], 200);
+
+        } catch (\Throwable $e) {
+
+            return response()->json([
+                'status' => 'ERROR',
+                'message' => 'Failed to update payment status: ' . $e->getMessage()
             ], 500);
         }
     }

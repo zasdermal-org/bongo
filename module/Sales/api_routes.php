@@ -33,10 +33,9 @@ Route::prefix('/collection')->name('collection.')->group(function () {
     Route::post('/payment-status', [CollectionRequestController::class, 'paymentStatus']);
     Route::post('/invoice-details', [CollectionRequestController::class, 'invoiceDetails']);
 
+    Route::post('/update-payment-status', [CollectionRequestController::class, 'updatePaymentStatus'])->name('update_payment_status');
 
     // not implemented
-    Route::post('/update-due', [CollectionController::class, 'updateDue'])->name('update_due');
-
     Route::get('/return', [CollectionController::class, 'return'])->name('return');
     Route::post('/store-return-invoice-', [OrderInvoiceController::class, 'store_return_invoice'])->name('store_return_invoice');
 });
