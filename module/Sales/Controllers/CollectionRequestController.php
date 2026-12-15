@@ -152,8 +152,8 @@ class CollectionRequestController extends Controller
         foreach ($collection_requests as $collection) {
             $serializeData[] = [
                 'collection_id' => $collection->id,
-                'submitted_by_user_id' => $collection->submitted_by_user_id,
-                'approved_by_user_id' => $collection->approved_by_user_id,
+                'submitted_by_user_id' => $collection->submittedByUser->name,
+                'approved_by_user_id' => $collection->approvedByUser ? $collection->approvedByUser->name : null,
                 'sale_point_name' => $collection->salePoint->name,
                 'code_number' => $collection->salePoint->code_number,
                 'invoice_type' => $collection->invoice_type,

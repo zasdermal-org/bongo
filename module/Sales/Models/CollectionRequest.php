@@ -3,6 +3,7 @@
 namespace Module\Sales\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Module\Access\Models\User;
 use Module\Market\Models\SalePoint;
 
 class CollectionRequest extends Model
@@ -31,5 +32,15 @@ class CollectionRequest extends Model
     public function salePoint()
     {
         return $this->belongsTo(SalePoint::class);
+    }
+
+    public function submittedByUser()
+    {
+        return $this->belongsTo(User::class, 'submitted_by_user_id');
+    }
+
+    public function approvedByUser()
+    {
+        return $this->belongsTo(User::class, 'approved_by_user_id');
     }
 }
