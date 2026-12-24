@@ -20,6 +20,7 @@ class CollectionRequest extends Model
         'advance',
         'payment_type',
         'receipt_number',
+        'bank_copy',
         'status',
         'collection_date',
         'remarks'

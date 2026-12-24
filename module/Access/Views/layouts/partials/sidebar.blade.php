@@ -530,6 +530,17 @@
                                 </div>
                             @endif
 
+                            {{-- @if(auth()->user()->hasPermission('collection', 'dues', 'read')) --}}
+                                <div class="menu-item">
+                                    <a class="menu-link @if(Route::is('collection.collectionRequests')) active @endif" href="{{ route('collection.collectionRequests') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Collection Requests</span>
+                                    </a>
+                                </div>
+                            {{-- @endif --}}
+
                             @if(auth()->user()->hasPermission('collection', 'dues', 'read'))
                                 <div class="menu-item">
                                     <a class="menu-link @if(Route::is('collection.return')) active @endif" href="{{ route('collection.return') }}">

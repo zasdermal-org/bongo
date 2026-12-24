@@ -25,11 +25,15 @@ class CollectionRequestController extends Controller
             'invoice_type'      => 'required|string',
             'payment_type'      => 'required|string',
             'receipt_no'        => 'nullable|string',
+            'bank_copy'         => 'nullable|image|mimes:jpg,png,jpeg|max:1024',
             'date'              => 'required|date',
             'remarks'           => 'nullable|string',
         ]);
 
         try {
+
+            $bankCpyPath = $request->file('bank_copy')
+                ->store('collection_requests/bank_copies', 'public');
 
             $totalCollect = $request->total_collection ?? 0;
 
@@ -42,6 +46,7 @@ class CollectionRequestController extends Controller
                 'invoice_type'          => $request->invoice_type,
                 'payment_type'          => $request->payment_type,
                 'receipt_number'        => $request->receipt_no ?? null,
+                'bank_copy'             => $bankCpyPath,
                 'collection_date'       => $request->date,
                 'status'                => 'Pending',
                 'remarks'               => $request->remarks ?? null

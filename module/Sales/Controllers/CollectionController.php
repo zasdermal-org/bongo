@@ -29,6 +29,7 @@ use Module\Inventory\Models\Stock;
 use Module\Market\Models\SalePoint;
 use Module\Market\Models\Territory;
 use Module\Sales\Models\Collection;
+use Module\Sales\Models\CollectionRequest;
 use Module\Sales\Models\OrderInvoice;
 
 class CollectionController extends Controller
@@ -298,6 +299,60 @@ class CollectionController extends Controller
                 ->back()
                 ->with('error', 'Failed to update payment: ' . $e->getMessage());
         }
+    }
+
+    public function collectionRequests()
+    {
+        $data['breadcrumbs'] = [
+            ['title' => 'Dashboard', 'url' => route('dashboard')],
+            ['title' => 'Collection', 'url' => null],
+            ['title' => 'Collection Requests', 'url' => null],
+        ];
+
+        $data['collectionRequests'] = CollectionRequest::with([
+            'salePoint',
+            'submittedByUser'
+        ])
+        ->where('status', 'Pending')
+        ->latest()
+        ->get();
+
+        return view('Sales::collection.requests', $data);
+    }
+
+
+    public function getRequestInvoices($id)
+    {
+        $collectionRequest = CollectionRequest::with([
+            'salePoint',
+            'submittedByUser'
+        ])
+        ->where('status', 'Pending')
+        ->findOrFail($id);
+
+        $orderInvoices = OrderInvoice::where(
+            'sale_point_id',
+            $collectionRequest->sale_point_id
+        )
+        ->where('payment_type', $collectionRequest->invoice_type)
+        ->whereNotIn('status', ['Requested', 'Reviewed', 'Cancel'])
+        ->whereIn('payment_status', ['Due', 'Partial Paid'])
+        ->where('due', '>', 0)
+        ->orderBy('invoice_date', 'asc')
+        ->get();
+
+        foreach ($orderInvoices as $invoice) {
+            $invoice->discount_value =
+                ($invoice->total_amount * $invoice->discount) / 100;
+        }
+
+        return response()->json([
+            'status' => 'SUCCESS',
+            'collectionRequest' => $collectionRequest,
+            'salePoint' => $collectionRequest->salePoint,
+            'submittedBy' => $collectionRequest->submittedBy,
+            'invoices' => $orderInvoices,
+        ]);
     }
 
     public function return(Request $request)

@@ -26,6 +26,10 @@ Route::prefix('/collection')->name('collection.')->group(function () {
     Route::get('/dues', [CollectionController::class, 'dues'])->name('dues');
     Route::post('/update-due', [CollectionController::class, 'updateDue'])->name('update_due');
 
+    Route::get('/collection-requests', [CollectionController::class, 'collectionRequests'])->name('collectionRequests');
+    Route::get('/collection-requests/{id}/invoices', [CollectionController::class, 'getRequestInvoices'])->name('requests.invoices');
+    Route::post('/collection-requests/{id}/approve', [CollectionController::class, 'updateDue'])->name('requests.update');
+
     Route::get('/return', [CollectionController::class, 'return'])->name('return');
     Route::post('/store-return-invoice-', [OrderInvoiceController::class, 'store_return_invoice'])->name('store_return_invoice');
 });
