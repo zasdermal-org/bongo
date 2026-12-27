@@ -32,7 +32,7 @@
                                                 value="{{ $user->id }}" 
                                                 data-territory_id="{{ $user->employee->territory_id }}"
                                                 >
-                                                {{ $user->name }} - ({{ $user->employee->territory->name }})
+                                                {{ $user->name }} - ({{ $user->employee->territory->name ?? 'N/A' }})
                                             </option>
                                         @endforeach
                                     </select>

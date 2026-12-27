@@ -350,9 +350,169 @@ class CollectionController extends Controller
             'status' => 'SUCCESS',
             'collectionRequest' => $collectionRequest,
             'salePoint' => $collectionRequest->salePoint,
-            'submittedBy' => $collectionRequest->submittedBy,
+            'submittedBy' => $collectionRequest->submittedByUser,
             'invoices' => $orderInvoices,
         ]);
+    }
+
+    public function updateCollectionRequest(Request $request, $id)
+    {
+        $request->validate([
+            'selected_invoices'   => 'required|array|min:1',
+            'selected_invoices.*' => 'required|integer|distinct',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+
+            $collectionRequest = CollectionRequest::where('id', $id)
+                ->where('status', 'Pending')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $selectedIds = $request->selected_invoices;
+
+            // Lock selected invoices
+            $invoices = OrderInvoice::whereIn('id', $selectedIds)
+                ->where('sale_point_id', $collectionRequest->sale_point_id)
+                ->where('payment_type', $collectionRequest->invoice_type)
+                ->whereNotIn('status', ['Requested', 'Reviewed', 'Cancel'])
+                ->whereIn('payment_status', ['Due', 'Partial Paid'])
+                ->where('due', '>', 0)
+                ->lockForUpdate()
+                ->get()
+                ->sortBy(fn ($invoice) => array_search(
+                    $invoice->id,
+                    $selectedIds
+                ))
+                ->values();
+
+            // Ensure all selected invoices are valid
+            if ($invoices->count() !== count($selectedIds)) {
+                throw new \Exception(
+                    'Some selected invoices are invalid or no longer have outstanding dues.'
+                );
+            }
+
+            $totalCollect = (float) ($collectionRequest->total_collect ?? 0);
+            $extraDiscount = (float) ($collectionRequest->adjustment_amt ?? 0);
+
+            $processedInvoices = collect();
+
+            // FIFO payment allocation
+            foreach ($invoices as $invoice) {
+
+                if ($totalCollect <= 0 && $extraDiscount <= 0) {
+                    break;
+                }
+
+                $changed = false;
+
+                // Apply collection amount
+                if ($totalCollect > 0 && $invoice->due > 0) {
+
+                    $payNow = min($totalCollect, $invoice->due);
+
+                    $invoice->paid = ($invoice->paid ?? 0) + $payNow;
+                    $invoice->due -= $payNow;
+
+                    $totalCollect -= $payNow;
+
+                    $changed = true;
+                }
+
+                // Apply adjustment amount
+                if ($extraDiscount > 0 && $invoice->due > 0) {
+
+                    $discountNow = min($extraDiscount, $invoice->due);
+
+                    $invoice->adjustment_amt =
+                        ($invoice->adjustment_amt ?? 0) + $discountNow;
+
+                    $invoice->due -= $discountNow;
+
+                    $extraDiscount -= $discountNow;
+
+                    $changed = true;
+                }
+
+                if ($changed) {
+
+                    if ($invoice->due <= 0) {
+                        $invoice->due = 0;
+                        $invoice->payment_status = 'Paid';
+
+                    } elseif (($invoice->paid ?? 0) > 0) {
+                        $invoice->payment_status = 'Partial Paid';
+
+                    } else {
+                        $invoice->payment_status = 'Due';
+                    }
+
+                    $invoice->save();
+
+                    $processedInvoices->push($invoice);
+                }
+            }
+
+            if ($processedInvoices->isEmpty()) {
+                throw new \Exception('No invoice was updated.');
+            }
+
+            // Remaining amount becomes advance
+            $advanceAmount = $totalCollect + $extraDiscount;
+
+            // Create final collection record
+            Collection::create([
+                'user_id' => $collectionRequest->submitted_by_user_id,
+
+                'sale_point_id' => $collectionRequest->sale_point_id,
+
+                'invoice_numbers' => $processedInvoices
+                    ->pluck('id')
+                    ->implode(', '),
+
+                'total_collect' => $collectionRequest->total_collect,
+
+                'adjustment_amt' => $collectionRequest->adjustment_amt,
+
+                'return_amt' => $collectionRequest->return_amt,
+
+                'advance' => $advanceAmount,
+
+                'payment_type' => $collectionRequest->payment_type,
+
+                'receipt_number' => $collectionRequest->receipt_number,
+            ]);
+
+            // Update request
+            $collectionRequest->selected_invoices = $processedInvoices
+                ->pluck('id')
+                ->values()
+                ->all();
+
+            $collectionRequest->approved_by_user_id = auth()->id();
+
+            $collectionRequest->status = 'Approved';
+
+            $collectionRequest->save();
+
+            DB::commit();
+
+            return redirect()
+                ->route('collection.collectionRequests')
+                ->with('success', 'Collection request approved successfully.');
+
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            return back()->with(
+                'error',
+                'Failed to approve collection: ' . $e->getMessage()
+            );
+        }
     }
 
     public function return(Request $request)
