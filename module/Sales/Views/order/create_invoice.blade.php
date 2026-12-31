@@ -31,6 +31,7 @@
                                             <option 
                                                 value="{{ $user->id }}" 
                                                 data-territory_id="{{ $user->employee->territory_id }}"
+                                                data-territory_name="{{ $user->employee->territory->name }}"
                                                 >
                                                 {{ $user->name }} - ({{ $user->employee->territory->name ?? 'N/A' }})
                                             </option>
@@ -64,6 +65,7 @@
                                     <select onchange="categoryName()" id="category_name" data-control="select2" data-placeholder="Select product category" class="form-select form-select-solid">
                                         <option></option>
                                         <option value="seed">Seed</option>
+                                        <option value="crop">Crop</option>
                                         <option value="agrochemicals">Agrochemicals</option>
                                     </select>
                                     <!--end::Select Product-->
@@ -425,6 +427,7 @@
             let selectedUserOption = $('#user_id').find('option:selected');
             let user_id = selectedUserOption.val();
             let territory_id = selectedUserOption.data('territory_id');
+            let territory_name = selectedUserOption.data('territory_name');
 
             var selectedSalePoint = $('#sale_point_id').val();
             var date = $('#date').val(); // temporary
@@ -446,7 +449,8 @@
                 date: date, // temporary
                 payment_type: payment_type,
                 discount: discount,
-                type: selectedCategoryName,
+                // type: selectedCategoryName,
+                type: territory_name?.toLowerCase() === 'corporate' ? 'corporate' : selectedCategoryName,
                 orders: [],
             };
             

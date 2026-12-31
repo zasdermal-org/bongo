@@ -117,6 +117,18 @@ class StockController extends Controller
             $stocks = Stock::with('product')->whereIn('sku', $productSkus)->get();
         }
 
+        if ($categoryName == 'crop') {
+            $products = Product::whereHas('category', function ($query) {
+                $query->where('slug', 'crop');
+            })->get();
+
+            // Extract SKUs from the products
+            $productSkus = $products->pluck('sku');
+
+            // Fetch all stocks that match those SKUs
+            $stocks = Stock::with('product')->whereIn('sku', $productSkus)->get();
+        }
+
         return response()->json([
             'stocks' => $stocks,
         ]);
