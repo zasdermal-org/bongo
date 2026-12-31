@@ -31,7 +31,7 @@
                                             <option 
                                                 value="{{ $user->id }}" 
                                                 data-territory_id="{{ $user->employee->territory_id }}"
-                                                data-territory_name="{{ $user->employee->territory->name }}"
+                                                data-territory_name="{{ $user->employee->territory->name ?? 'N/A' }}"
                                                 >
                                                 {{ $user->name }} - ({{ $user->employee->territory->name ?? 'N/A' }})
                                             </option>
